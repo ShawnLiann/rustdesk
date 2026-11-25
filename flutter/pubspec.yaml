@@ -92,8 +92,9 @@ dependencies:
   flutter_keyboard_visibility: ^5.4.0
   texture_rgba_renderer:
     git:
-      url: https://github.com/rustdesk-org/flutter_texture_rgba_renderer
-      ref: 42797e0f03141dc2b585f76c64a13974508058b4
+      url: https://github.com/ShawnLiann/flutter_texture_rgba_renderer
+      # PLUGIN regrow: accept a decoded CVPixelBuffer without copying it, and keep the RGBA pool bookkeeping correct (ci/macos-decode-surface).
+      ref: 1786f0c35781f8b4bc8b90960d1e0d06a04dd4d4
   percent_indicator: ^4.2.2
   dropdown_button2: ^2.0.0
   flutter_gpu_texture_renderer:
