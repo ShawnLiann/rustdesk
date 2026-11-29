@@ -118,8 +118,6 @@ pub(crate) enum Present {
 
 /// Whether a session should ask the decoder for surfaces.
 ///
-/// Whether a session should ask the decoder for surfaces.
-///
 /// Pure on purpose, so the rule is testable on every platform. All three inputs
 /// come from the UI side: drawing through a texture, that path staying healthy
 /// since it last started, and a texture being registered to draw on. Whether the
