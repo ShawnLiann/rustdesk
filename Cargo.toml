@@ -227,7 +227,7 @@ exclude = ["vdi/host"]
 # the shape proposed upstream and the unlock never goes upstream. Local-only:
 # never proposed upstream.
 [patch."https://github.com/rustdesk-org/hwcodec"]
-hwcodec = { git = "https://github.com/ShawnLiann/hwcodec", rev = "e0d844786fee628162f62960a53a9cd8b540f5ed" }
+hwcodec = { git = "https://github.com/ShawnLiann/hwcodec", rev = "a665a12543b87212c14b30bc98edb7cdac799d9f" }
 
 # Patch libxdo-sys to use a stub implementation that doesn't require libxdo
 # This allows building and running on systems without libxdo installed (e.g., Wayland-only)
