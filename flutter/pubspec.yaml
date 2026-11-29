@@ -93,8 +93,8 @@ dependencies:
   texture_rgba_renderer:
     git:
       url: https://github.com/ShawnLiann/flutter_texture_rgba_renderer
-      # PLUGIN regrow: accept a decoded CVPixelBuffer without copying it (slim/p3-minimal).
-      ref: c6bc24837ddbe940a4e530f780da7a19d6521191
+      # PLUGIN regrow: accept a decoded CVPixelBuffer without copying it (ci/macos-decode-surface).
+      ref: 1786f0c35781f8b4bc8b90960d1e0d06a04dd4d4
   percent_indicator: ^4.2.2
   dropdown_button2: ^2.0.0
   flutter_gpu_texture_renderer:
