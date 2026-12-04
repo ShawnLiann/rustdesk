@@ -220,6 +220,13 @@ android-wakelock = { git = "https://github.com/rustdesk-org/android-wakelock" }
 members = ["libs/scrap", "libs/hbb_common", "libs/base", "libs/enigo", "libs/clipboard", "libs/virtual_display", "libs/virtual_display/dylib", "libs/portable", "libs/remote_printer"]
 exclude = ["vdi/host"]
 
+# Pin the hwcodec PR head that hands out the decoded VideoToolbox surface
+# (`ffmpeg_ram_decode_surface`) so this branch builds before that PR lands;
+# drop the pin once the dependency is merged.
+
+[patch."https://github.com/rustdesk-org/hwcodec"]
+hwcodec = { git = "https://github.com/ShawnLiann/hwcodec", rev = "a665a12543b87212c14b30bc98edb7cdac799d9f" }
+
 # Patch libxdo-sys to use a stub implementation that doesn't require libxdo
 # This allows building and running on systems without libxdo installed (e.g., Wayland-only)
 [patch.crates-io]
