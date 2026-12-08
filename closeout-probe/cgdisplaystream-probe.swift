@@ -1,3 +1,4 @@
+import CoreVideo
 import CoreGraphics
 import Foundation
 
