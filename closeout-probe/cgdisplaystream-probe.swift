@@ -16,7 +16,7 @@ guard let stream = CGDisplayStream(dispatchQueueDisplay: display, outputWidth: 3
     exit(2)
 }
 
-if stream.start() != .success {
+if stream.start().rawValue != 0 {
     print("cgdisplaystream=start_failed")
     exit(3)
 }
