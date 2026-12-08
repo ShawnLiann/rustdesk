@@ -1,0 +1,96 @@
+name: CI macOS e2e host capture (hosted runner)
+
+# Question this answers: can a GitHub-hosted macOS runner act as a RustDesk host
+# that really captures and sends frames, so end-to-end evidence needs no local
+# console? It reuses the x86_64 dmg already built by ci/product-20261207c
+# (run 47989286016) instead of building again. Push-triggered because upstream
+# AGENTS.md now requires a push workflow for a throwaway branch.
+
+on:
+  push:
+    branches:
+      - "ci/e2e-host-*"
+
+jobs:
+  e2e:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Runner facts
+        run: |
+          sw_vers
+          uname -m
+          echo "console_user=$(stat -f %Su /dev/console)"
+          system_profiler SPDisplaysDataType 2>/dev/null | grep -E "Resolution|Chipset" | head -4
+
+      - name: Fetch the prebuilt x86_64 app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/16140205949/zip > /tmp/outer.zip
+          unzip -q /tmp/outer.zip -d /tmp/outer
+          ls -l /tmp/outer
+          unzip -q /tmp/outer/*.zip -d /tmp/app
+          ls /tmp/app
+
+      - name: Install host copy and a second client copy
+        run: |
+          mkdir -p "$HOME/Applications"
+          ditto /tmp/app/RustDesk.app "$HOME/Applications/RustDesk.app"
+          ditto /tmp/app/RustDesk.app "$HOME/Applications/RustDesk-e2eclient.app"
+          plutil -replace CFBundleIdentifier -string com.carriez.RustDesk.e2eclient "$HOME/Applications/RustDesk-e2eclient.app/Contents/Info.plist"
+          for app in "$HOME/Applications/RustDesk.app" "$HOME/Applications/RustDesk-e2eclient.app"; do
+            codesign --force --deep --sign - "$app"
+            codesign -v "$app"; echo "codesign_rc=$?"
+          done
+          "$HOME/Applications/RustDesk.app/Contents/MacOS/RustDesk" --version | head -3
+
+      - name: Direct-server config
+        run: |
+          P="$HOME/Library/Preferences/com.carriez.RustDesk"
+          mkdir -p "$P"
+          printf "%s\n" "direct-server = \"Y\"" "custom-rendezvous-server = \"127.0.0.1\"" "relay-server = \"127.0.0.1\"" > "$P/RustDesk2.toml"
+          printf "%s\n" "password = \"e2eprobe123\"" > "$P/RustDesk.toml"
+          cat "$P/RustDesk2.toml" "$P/RustDesk.toml"
+
+      - name: Launch host, then a client on the same runner
+        run: |
+          open -a "$HOME/Applications/RustDesk.app"
+          sleep 25
+          echo "--- listener ---"
+          lsof -nP -iTCP:21118 -sTCP:LISTEN | head -5
+          echo "--- client dial ---"
+          "$HOME/Applications/RustDesk-e2eclient.app/Contents/MacOS/RustDesk" --connect 127.0.0.1:21118 --password e2eprobe123 > /tmp/client.out 2>&1 &
+          sleep 50
+          echo "--- processes ---"
+          ps -Ao pid,pcpu,rss,comm | grep -i rustdesk | head -8
+          screencapture -x /tmp/shot.png; echo "shot_rc=$?"
+          ls -l /tmp/shot.png
+
+      - name: Read the logs
+        if: always()
+        run: |
+          L="$HOME/Library/Logs/RustDesk"
+          mkdir -p /tmp/logs
+          cp "$L"/*.log /tmp/logs/ 2>/dev/null || true
+          ls -lt /tmp/logs | head -5
+          for f in $(ls -t /tmp/logs/*.log 2>/dev/null | head -2); do
+            echo "=== $f"
+            echo "capturer_failures=$(grep -c "Failed to create capturer" "$f" || true)"
+            grep -nE "Failed to create capturer|video service|Video stream|session|Display|encode|codec" "$f" | tail -40
+          done
+          echo "=== client stdout"; tail -30 /tmp/client.out
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-host-evidence
+          path: |
+            /tmp/shot.png
+            /tmp/client.out
+            /tmp/logs/
+          retention-days: 7
