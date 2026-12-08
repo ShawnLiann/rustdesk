@@ -8,31 +8,16 @@ jobs:
     runs-on: macos-15-intel
     timeout-minutes: 12
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: closeout-probe
       - name: Machine and session
         run: |
           sw_vers
           uname -m
           echo user=$(id -un) uid=$(id -u)
-          echo ssh=${SSH_CONNECTION:-none}
           echo console_user=$(stat -f %Su /dev/console)
-          who || true
-      - name: GUI session present
-        run: |
-          launchctl print gui/$(id -u) > /tmp/gui.txt 2>&1; echo gui_session_rc=$?
-          head -5 /tmp/gui.txt
-      - name: Displays
-        run: |
-          system_profiler SPDisplaysDataType 2>/dev/null | head -25
-          echo display_connects=$(ioreg -rc IODisplayConnect 2>/dev/null | grep -c IODisplayConnect || true)
-      - name: screencapture probe
-        run: |
-          set +e
-          screencapture -x /tmp/shot.png
-          echo screencapture_rc=$?
-          ls -l /tmp/shot.png 2>/dev/null || echo no_file
-          sips -g pixelWidth -g pixelHeight /tmp/shot.png 2>/dev/null | tail -3
       - name: CGDisplayStream probe
-        continue-on-error: true
         run: |
           swiftc -O -o /tmp/dsprobe closeout-probe/cgdisplaystream-probe.swift 2>&1 | tail -8
           /tmp/dsprobe; echo dsprobe_rc=$?
