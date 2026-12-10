@@ -48,8 +48,17 @@ jobs:
           persist-credentials: false
 
       - name: Install build runtime
+        timeout-minutes: 35
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          brew install llvm
+          # A stalled bottle fetch held this step for three hours twice on 2026-12-10
+          # (72 s on a good runner), so bound each try instead of hanging the job.
+          for attempt in 1 2 3; do
+            if perl -e 'alarm 600; exec @ARGV' brew install llvm; then break; fi
+            echo "brew install llvm: attempt ${attempt} did not finish, retrying"
+          done
+          brew list --versions llvm
           if ! command -v pkg-config &>/dev/null; then brew install pkg-config; fi
 
       - name: Install NASM
@@ -170,8 +179,17 @@ jobs:
           persist-credentials: false
 
       - name: Install build runtime
+        timeout-minutes: 35
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          brew install llvm
+          # A stalled bottle fetch held this step for three hours twice on 2026-12-10
+          # (72 s on a good runner), so bound each try instead of hanging the job.
+          for attempt in 1 2 3; do
+            if perl -e 'alarm 600; exec @ARGV' brew install llvm; then break; fi
+            echo "brew install llvm: attempt ${attempt} did not finish, retrying"
+          done
+          brew list --versions llvm
           if ! command -v pkg-config &>/dev/null; then brew install pkg-config; fi
 
       - name: Install NASM
